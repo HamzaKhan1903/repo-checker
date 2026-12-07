@@ -1,3 +1,4 @@
+'''
 import requests
 
 url = "https://api.github.com/repos/psf/requests"
@@ -9,6 +10,51 @@ data = response.json()        # method: an action, needs ()
 print(data.get("owner_name"))
 print(data.get("description"))
 print(data["name"])              # name
-print(data["watchers"])              # stars: find the key whose value is 54877
+print(data["stargazers_count"])              # stars: find the key whose value is 54877
 print(data["owner"]["login"])     # owner's login, inside the owner dictionary
-print(data["owner_name"])     # run this once, read the error, then comment it out
+print(data["owner_name"])     # run this once, read the error, then comment it out '''
+
+
+
+import requests
+
+# goal - get some info for several github repos
+# program to build the github url > call API > if succeed - pick out the fields > else - record error
+# define a function for repitive task of creating url, calling api, picking fields or logging error
+# having a collection of data which is repo names and looping it 
+
+def get_repo_info(repo: str) -> dict:
+    url = f"https://api.github.com/repos/{repo}"
+    response = requests.get(url)
+
+    if response.status_code == 200:
+        data = response.json()
+        return {
+            "repo": repo,
+            "ok": True,
+            "name": data["name"],
+            "stars": data["stargazers_count"],
+            "language": data.get("language"),
+            "description": data.get("description"),
+        }
+    else:
+        return {
+            "repo": repo,
+            "ok": False,
+            "status": response.status_code,
+        }
+
+
+repos = [
+    "psf/requests",
+    "fastapi/fastapi",
+    "pydantic/pydantic",
+    "hk-fake/does-not-exist",
+]
+
+for repo in repos:
+    result = get_repo_info(repo)
+    if result["ok"]:
+        print(f"{result['name']} | {result['stars']} stars | {result['language']} | {result['description'] or 'No description'}")
+    else:
+        print(f"{result['repo']} | FAILED | status {result['status']}")
