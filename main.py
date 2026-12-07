@@ -25,7 +25,12 @@ import requests
 
 def get_repo_info(repo: str) -> dict:
     url = f"https://api.github.com/repos/{repo}"
-    response = requests.get(url)
+    try:
+        response = requests.get(url, timeout=10)
+    except requests.exceptions.Timeout:
+        return {"repo": repo, "ok": False, "status": None, "error": "timeout"}
+    except requests.exceptions.ConnectionError:
+        return {"repo": repo, "ok": False, "status": None, "error": "connection error"}
 
     if response.status_code == 200:
         data = response.json()
@@ -42,8 +47,8 @@ def get_repo_info(repo: str) -> dict:
             "repo": repo,
             "ok": False,
             "status": response.status_code,
+            "error": response.json().get("message", "http error"),
         }
-
 
 repos = [
     "psf/requests",
@@ -57,4 +62,4 @@ for repo in repos:
     if result["ok"]:
         print(f"{result['name']} | {result['stars']} stars | {result['language']} | {result['description'] or 'No description'}")
     else:
-        print(f"{result['repo']} | FAILED | status {result['status']}")
+        print(f"{result['repo']} | FAILED | status {result['status']} | error {result['error']}")
