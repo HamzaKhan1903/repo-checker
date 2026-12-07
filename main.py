@@ -17,6 +17,7 @@ print(data["owner_name"])     # run this once, read the error, then comment it o
 
 
 import requests
+import time 
 
 # goal - get some info for several github repos
 # program to build the github url > call API > if succeed - pick out the fields > else - record error
@@ -26,7 +27,7 @@ import requests
 def get_repo_info(repo: str) -> dict:
     url = f"https://api.github.com/repos/{repo}"
     try:
-        response = requests.get(url, timeout=10)
+        response = requests.get(url, timeout=4)
     except requests.exceptions.Timeout:
         return {"repo": repo, "ok": False, "status": None, "error": "timeout"}
     except requests.exceptions.ConnectionError:
@@ -58,8 +59,14 @@ repos = [
 ]
 
 for repo in repos:
+    start = time.perf_counter()
     result = get_repo_info(repo)
+    elapsed = time.perf_counter() - start
+    print(f"{repo} took {elapsed:.2f} seconds")
     if result["ok"]:
         print(f"{result['name']} | {result['stars']} stars | {result['language']} | {result['description'] or 'No description'}")
     else:
         print(f"{result['repo']} | FAILED | status {result['status']} | error {result['error']}")
+
+
+    
