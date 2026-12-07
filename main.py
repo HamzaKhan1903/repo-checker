@@ -24,14 +24,33 @@ import time
 # define a function for repitive task of creating url, calling api, picking fields or logging error
 # having a collection of data which is repo names and looping it 
 
-def get_repo_info(repo: str) -> dict:
+'''def get_repo_info(repo: str) -> dict:
     url = f"https://api.github.com/repos/{repo}"
     try:
         response = requests.get(url, timeout=4)
     except requests.exceptions.Timeout:
         return {"repo": repo, "ok": False, "status": None, "error": "timeout"}
     except requests.exceptions.ConnectionError:
-        return {"repo": repo, "ok": False, "status": None, "error": "connection error"}
+        return {"repo": repo, "ok": False, "status": None, "error": "connection error"}'''
+
+def get_repo_info(repo: str) -> dict:
+    url = f"https://api.github.com/repos/{repo}"
+
+    for attempt in range(1, 4):
+        try:
+            response = requests.get(url, timeout=10)
+            break  # success: leave the retry loop
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
+            if attempt == 3:
+                return {
+                    "repo": repo,
+                    "ok": False,
+                    "status": None,
+                    "error": "network error after 3 attempts",
+                }
+            wait = 2 ** (attempt - 1)  # 1s after attempt 1, 2s after attempt 2
+            print(f"{repo}: attempt {attempt} failed, retrying in {wait}s")
+            time.sleep(wait)
 
     if response.status_code == 200:
         data = response.json()
