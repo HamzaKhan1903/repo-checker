@@ -1,14 +1,15 @@
 import requests
 import time 
+import json
 
 # goal - get some info for several github repos
 # program to build the github url > call API > if succeed - pick out the fields > else - record error
 # define a function for repetitive task of creating url, calling api, picking fields or logging error
 # having a collection of data which is repo names and looping it 
-
-# Server error
+# 
+#
 def get_repo_info(repo: str) -> dict:
-    url = f"https://api.github.com/repos/{repo}"
+    url = f"https://github.com/{repo}"
 
     for attempt in range(1, 4):
         try:
@@ -39,7 +40,15 @@ def get_repo_info(repo: str) -> dict:
             continue
         break
     if response.status_code == 200:
-        data = response.json()
+        try:
+            data = response.json()
+        except requests.exceptions.JSONDecodeError:
+            return {
+                "repo": repo,
+                "ok": False,
+                "status": response.status_code,
+                "error": "Invalid json response",
+            }
         return {
             "repo": repo,
             "ok": True,
@@ -49,13 +58,17 @@ def get_repo_info(repo: str) -> dict:
             "description": data.get("description"),
         }
     else:
+        try:
+            message = response.json().get("message", "http error")
+        except requests.exceptions.JSONDecodeError:
+            message = "No readable message"
         return {
             "repo": repo,
             "ok": False,
             "status": response.status_code,
-            "error": response.json().get("message", "http error"),
+            "error": message,
         }
-
+    
     
 repos = [
     "psf/requests",
@@ -73,4 +86,6 @@ for repo in repos:
         print(f"{result['name']} | {result['stars']} stars | {result['language']} | {result['description'] or 'No description'}")
     else:
         print(f"{result['repo']} | FAILED | status {result['status']} | error {result['error']}")
+
+
     
