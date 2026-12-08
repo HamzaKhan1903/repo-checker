@@ -9,7 +9,7 @@ import json
 # 
 #
 def get_repo_info(repo: str) -> dict:
-    url = f"https://github.com/{repo}"
+    url = f"https://api.github.com/repos/{repo}"
 
     for attempt in range(1, 4):
         try:
@@ -77,15 +77,24 @@ repos = [
     "hk-fake/does-not-exist",
 ]
 
+results = []
+
 for repo in repos:
     start = time.perf_counter()
     result = get_repo_info(repo)
     elapsed = time.perf_counter() - start
+    result["seconds"] = round(elapsed, 2)
+    results.append(result)
     print(f"{repo} took {elapsed:.2f} seconds")
     if result["ok"]:
         print(f"{result['name']} | {result['stars']} stars | {result['language']} | {result['description'] or 'No description'}")
     else:
         print(f"{result['repo']} | FAILED | status {result['status']} | error {result['error']}")
 
+# writing the the results in json         
+with open("results.json", "w", encoding="utf-8") as f:
+    json.dump(results, f, indent=2)
+
+print(f"Saved {len(results)} results to results.json") 
 
     
